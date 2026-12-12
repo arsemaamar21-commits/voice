@@ -1,0 +1,304 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'arsemaamar21@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'am', 'om', 'aa', 'nus', 'anu', 'ti', 'so', 'sid', 'wal', 'other'];
+    }
+
+    match /users/{userId} {
+      function isValidUserProfile(data) {
+        return data.keys().hasAll([
+            'uid', 'displayName', 'email', 'preferredLanguage', 'voiceAutoSpeak', 'createdAt', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'uid', 'displayName', 'email', 'preferredLanguage', 'voiceAutoSpeak', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidId(data.uid) &&
+          data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+          data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+          isValidLanguage(data.preferredLanguage) &&
+          data.voiceAutoSpeak is bool &&
+          data.createdAt is timestamp &&
+          data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(userId) && ((request.auth != null && request.auth.uid == userId) || isAdmin());
+      allow list: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        userId == request.auth.uid &&
+        isValidUserProfile(request.resource.data) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(request.resource.data) &&
+        ((request.auth != null && request.auth.uid == userId) || isAdmin()) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'preferredLanguage', 'voiceAutoSpeak', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admins/{adminId} {
+      function isValidAdminRole(data) {
+        return data.keys().hasAll(['uid', 'email', 'grantedAt']) &&
+          data.keys().hasOnly(['uid', 'email', 'grantedAt']) &&
+          isValidId(data.uid) &&
+          data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+          data.grantedAt is timestamp;
+      }
+
+      allow get: if isValidId(adminId) && ((request.auth != null && request.auth.uid == adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminRole(request.resource.data) &&
+        request.resource.data.uid == adminId &&
+        request.resource.data.grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /knowledgeRecords/{recordId} {
+      function isValidKnowledgeRecord(data) {
+        return data.keys().hasAll([
+            'category', 'titleEn', 'titleAm', 'summaryEn', 'summaryAm',
+            'detailsEn', 'detailsAm', 'sourceNote', 'verifiedStatus',
+            'updatedBy', 'createdAt', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'category', 'titleEn', 'titleAm', 'summaryEn', 'summaryAm',
+            'detailsEn', 'detailsAm', 'sourceNote', 'verifiedStatus',
+            'updatedBy', 'createdAt', 'updatedAt'
+          ]) &&
+          data.category is string &&
+          data.category in [
+            'university_profile', 'history', 'campuses', 'campus_facilities',
+            'colleges_departments', 'academic_programs', 'student_services',
+            'admission', 'location', 'contact', 'ict_services'
+          ] &&
+          data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 180 &&
+          data.titleAm is string && data.titleAm.size() >= 2 && data.titleAm.size() <= 180 &&
+          data.summaryEn is string && data.summaryEn.size() >= 2 && data.summaryEn.size() <= 1200 &&
+          data.summaryAm is string && data.summaryAm.size() >= 2 && data.summaryAm.size() <= 1200 &&
+          data.detailsEn is string && data.detailsEn.size() <= 4000 &&
+          data.detailsAm is string && data.detailsAm.size() <= 4000 &&
+          data.sourceNote is string && data.sourceNote.size() >= 1 && data.sourceNote.size() <= 300 &&
+          data.verifiedStatus is string &&
+          data.verifiedStatus in ['officially_verified', 'user_provided', 'pending_verification', 'not_provided'] &&
+          isValidId(data.updatedBy) &&
+          data.createdAt is timestamp &&
+          data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(recordId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(recordId) &&
+        isValidKnowledgeRecord(request.resource.data) &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(recordId) &&
+        isValidKnowledgeRecord(request.resource.data) &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'category', 'titleEn', 'titleAm', 'summaryEn', 'summaryAm',
+          'detailsEn', 'detailsAm', 'sourceNote', 'verifiedStatus',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(recordId);
+    }
+
+    match /faqs/{faqId} {
+      function isValidFaqItem(data) {
+        return data.keys().hasAll([
+            'category', 'questionEn', 'questionAm', 'answerEn', 'answerAm',
+            'updatedBy', 'createdAt', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'category', 'questionEn', 'questionAm', 'answerEn', 'answerAm',
+            'updatedBy', 'createdAt', 'updatedAt'
+          ]) &&
+          data.category is string &&
+          data.category in ['general', 'admissions', 'campus', 'location', 'services'] &&
+          data.questionEn is string && data.questionEn.size() >= 3 && data.questionEn.size() <= 300 &&
+          data.questionAm is string && data.questionAm.size() >= 3 && data.questionAm.size() <= 300 &&
+          data.answerEn is string && data.answerEn.size() >= 3 && data.answerEn.size() <= 2000 &&
+          data.answerAm is string && data.answerAm.size() >= 3 && data.answerAm.size() <= 2000 &&
+          isValidId(data.updatedBy) &&
+          data.createdAt is timestamp &&
+          data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(faqId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(faqId) &&
+        isValidFaqItem(request.resource.data) &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(faqId) &&
+        isValidFaqItem(request.resource.data) &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'category', 'questionEn', 'questionAm', 'answerEn', 'answerAm',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(faqId);
+    }
+
+    match /conversations/{conversationId} {
+      function isValidConversation(data) {
+        return data.keys().hasAll([
+            'userId', 'title', 'language', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+          ]) &&
+          data.keys().hasOnly([
+            'userId', 'title', 'language', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidId(data.userId) &&
+          data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+          isValidLanguage(data.language) &&
+          data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 500 &&
+          data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+          data.createdAt is timestamp &&
+          data.updatedAt is timestamp;
+      }
+
+      allow get: if isValidId(conversationId) &&
+        request.auth != null &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if request.auth != null &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(conversationId) &&
+        isValidConversation(request.resource.data) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.messageCount == 0 &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(conversationId) &&
+        isValidConversation(request.resource.data) &&
+        (resource.data.userId == request.auth.uid || isAdmin()) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'language', 'messageCount', 'lastMessagePreview', 'updatedAt'
+        ]);
+      allow delete: if isValidId(conversationId) &&
+        request.auth != null &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      match /messages/{messageId} {
+        function isValidChatMessage(data, convId) {
+          return data.keys().hasAll([
+              'conversationId', 'userId', 'role', 'text', 'language', 'inputMode', 'createdAt'
+            ]) &&
+            data.keys().hasOnly([
+              'conversationId', 'userId', 'role', 'text', 'language', 'inputMode', 'createdAt'
+            ]) &&
+            isValidId(data.conversationId) &&
+            data.conversationId == convId &&
+            isValidId(data.userId) &&
+            data.role is string && data.role in ['user', 'assistant'] &&
+            data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+            isValidLanguage(data.language) &&
+            data.inputMode is string && data.inputMode in ['text', 'voice'] &&
+            data.createdAt is timestamp;
+        }
+
+        allow get: if isValidId(conversationId) &&
+          isValidId(messageId) &&
+          request.auth != null &&
+          (
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid ||
+            isAdmin()
+          );
+        allow list: if isValidId(conversationId) &&
+          request.auth != null &&
+          (
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid ||
+            isAdmin()
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(conversationId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(request.resource.data, conversationId) &&
+          request.resource.data.userId == request.auth.uid &&
+          request.resource.data.createdAt == request.time &&
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(conversationId) &&
+          isValidId(messageId) &&
+          request.auth != null &&
+          (
+            get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid ||
+            isAdmin()
+          );
+      }
+    }
+
+    match /questionLogs/{logId} {
+      function isValidQuestionLog(data) {
+        return data.keys().hasAll([
+            'userId', 'userDisplay', 'question', 'language', 'inputMode', 'grounded', 'createdAt'
+          ]) &&
+          data.keys().hasOnly([
+            'userId', 'userDisplay', 'question', 'language', 'inputMode', 'grounded', 'createdAt'
+          ]) &&
+          isValidId(data.userId) &&
+          data.userDisplay is string && data.userDisplay.size() >= 1 && data.userDisplay.size() <= 100 &&
+          data.question is string && data.question.size() >= 1 && data.question.size() <= 800 &&
+          isValidLanguage(data.language) &&
+          data.inputMode is string && data.inputMode in ['text', 'voice'] &&
+          data.grounded is bool &&
+          data.createdAt is timestamp;
+      }
+
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(logId) &&
+        isValidQuestionLog(request.resource.data) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+  }
+}

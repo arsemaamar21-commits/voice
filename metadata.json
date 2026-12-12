@@ -1,0 +1,6 @@
+{
+  "name": "Tulu Awuliya & Mekdela Amba Regional Atlas",
+  "description": "Verified geographic, educational, administrative, and community information portal for Mekdela Amba University, Tulu Awuliya Campus, Abero Tulu Awuliya Town, and surrounding South Wollo districts.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,397 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and language/voice preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "am", "om", "aa", "nus", "anu", "ti", "so", "sid", "wal", "other"]
+        },
+        "voiceAutoSpeak": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "preferredLanguage",
+        "voiceAutoSpeak",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted administrator membership document keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "KnowledgeRecord": {
+      "title": "KnowledgeRecord",
+      "description": "Verified bilingual university, campus, or regional location knowledge entry managed by administrators.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "university_profile",
+            "history",
+            "campuses",
+            "campus_facilities",
+            "colleges_departments",
+            "academic_programs",
+            "student_services",
+            "admission",
+            "location",
+            "contact",
+            "ict_services"
+          ]
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "titleAm": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "summaryEn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1200
+        },
+        "summaryAm": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1200
+        },
+        "detailsEn": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "detailsAm": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "sourceNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "verifiedStatus": {
+          "type": "string",
+          "enum": [
+            "officially_verified",
+            "user_provided",
+            "pending_verification",
+            "not_provided"
+          ]
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "category",
+        "titleEn",
+        "titleAm",
+        "summaryEn",
+        "summaryAm",
+        "detailsEn",
+        "detailsAm",
+        "sourceNote",
+        "verifiedStatus",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FaqItem": {
+      "title": "FaqItem",
+      "description": "Bilingual frequently asked question managed by administrators.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["general", "admissions", "campus", "location", "services"]
+        },
+        "questionEn": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "questionAm": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "answerEn": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 2000
+        },
+        "answerAm": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 2000
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "category",
+        "questionEn",
+        "questionAm",
+        "answerEn",
+        "answerAm",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "User chat conversation metadata for persistent history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "am", "om", "aa", "nus", "anu", "ti", "so", "sid", "wal", "other"]
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "language",
+        "messageCount",
+        "lastMessagePreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual chat message inside a user's conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "am", "om", "aa", "nus", "anu", "ti", "so", "sid", "wal", "other"]
+        },
+        "inputMode": {
+          "type": "string",
+          "enum": ["text", "voice"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "conversationId",
+        "userId",
+        "role",
+        "text",
+        "language",
+        "inputMode",
+        "createdAt"
+      ]
+    },
+    "QuestionLog": {
+      "title": "QuestionLog",
+      "description": "Audit log of questions asked by users for admin analytics and knowledge gap review.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userDisplay": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "am", "om", "aa", "nus", "anu", "ti", "so", "sid", "wal", "other"]
+        },
+        "inputMode": {
+          "type": "string",
+          "enum": ["text", "voice"]
+        },
+        "grounded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "userDisplay",
+        "question",
+        "language",
+        "inputMode",
+        "grounded",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles containing PII (email) and UI preferences, restricted to owner and admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Administrator registry keyed by UID."
+    },
+    "/knowledgeRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/KnowledgeRecord" },
+      "description": "Publicly readable, admin-managed university, campus, and local knowledge records."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Publicly readable, admin-managed bilingual FAQs."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User-owned chat conversation threads."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user-owned conversation."
+    },
+    "/questionLogs/{logId}": {
+      "schema": { "$ref": "#/entities/QuestionLog" },
+      "description": "User question analytics log readable and manageable by administrators."
+    }
+  }
+}
